@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Minimal Launcher</string>
+    <string name="set_as_default">Set as default launcher</string>
+    <string name="all_apps">All apps</string>
+    <string name="search_apps">Search apps</string>
+    <string name="no_matches">No matching apps</string>
+    <string name="settings">Settings</string>
+    <string name="work_app">%1$s (work)</string>
+
+    <string name="app_options">Options</string>
+    <string name="add_to_home">Add to home screen</string>
+    <string name="remove_from_home">Remove from home screen</string>
+    <string name="move_up">Move up</string>
+    <string name="move_down">Move down</string>
+    <string name="rename">Rename</string>
+    <string name="rename_hint">Leave blank to use “%1$s”</string>
+    <string name="save">Save</string>
+    <string name="cancel">Cancel</string>
+    <string name="hide">Hide</string>
+    <string name="app_info">App info</string>
+    <string name="uninstall">Uninstall</string>
+
+    <string name="theme">Theme</string>
+    <string name="theme_system">Follow system</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="wallpaper_colours">Use wallpaper colours</string>
+    <string name="text_size">Text size</string>
+    <string name="text_small">Small</string>
+    <string name="text_normal">Normal</string>
+    <string name="text_large">Large</string>
+    <string name="icons">Icons</string>
+    <string name="show_icons">Show app icons</string>
+    <string name="own_icons">Apps’ own icons</string>
+
+    <string name="gestures">Gestures</string>
+    <string name="gestures_explained">Swipe up on the home screen for all apps. Swiping down for notifications and double-tapping to lock need the accessibility service, which does only those two things and can’t read your screen.</string>
+    <string name="gestures_manage">Turn on or off</string>
+    <string name="gestures_status_on">Swipe down and double-tap are on</string>
+    <string name="gestures_status_off">Swipe down and double-tap are off</string>
+    <string name="gestures_off">Turn on gestures in launcher settings first</string>
+    <string name="gesture_service_label">Minimal Launcher gestures</string>
+    <string name="gesture_service_summary">Open notifications and lock the screen from the home screen</string>
+    <string name="gesture_service_description">Lets Minimal Launcher open notifications when you swipe down and lock the screen when you double-tap the home screen. It does nothing else and can’t read what is on your screen.</string>
+
+    <string name="hidden_apps">Hidden apps</string>
+    <string name="no_hidden_apps">No hidden apps</string>
+    <string name="unhide">Unhide</string>
+</resources>

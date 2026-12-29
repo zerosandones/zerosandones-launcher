@@ -1,0 +1,126 @@
+package app.minimallauncher
+
+import android.app.role.RoleManager
+import android.content.Intent
+import android.os.Bundle
+import android.provider.Settings
+import android.widget.Toast
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.viewModels
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.core.view.WindowCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.minimallauncher.data.ThemeMode
+import app.minimallauncher.gestures.GestureService
+import app.minimallauncher.ui.AppListScreen
+import app.minimallauncher.ui.HomeScreen
+import app.minimallauncher.ui.LauncherTheme
+import app.minimallauncher.ui.LauncherViewModel
+import app.minimallauncher.ui.Screen
+import app.minimallauncher.ui.SettingsScreen
+
+class MainActivity : ComponentActivity() {
+
+    private val viewModel: LauncherViewModel by viewModels()
+    private val roleManager by lazy { getSystemService(RoleManager::class.java) }
+    private var isDefault by mutableStateOf(true)
+    private var gesturesOn by mutableStateOf(false)
+
+    private val requestHomeRole =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { refreshDefault() }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge()
+        super.onCreate(savedInstanceState)
+        setContent {
+            val appearance = viewModel.appearance.collectAsStateWithLifecycle().value ?: return@setContent
+            val dark = when (appearance.theme) {
+                ThemeMode.SYSTEM -> isSystemInDarkTheme()
+                ThemeMode.LIGHT -> false
+                ThemeMode.DARK -> true
+            }
+            val lists by viewModel.lists.collectAsStateWithLifecycle()
+            val screen = viewModel.screen
+
+            // The home screen is always dark behind the bars; the other screens follow the theme.
+            LaunchedEffect(screen, dark) {
+                WindowCompat.getInsetsController(window, window.decorView).apply {
+                    isAppearanceLightStatusBars = screen != Screen.HOME && !dark
+                    isAppearanceLightNavigationBars = screen != Screen.HOME && !dark
+                }
+            }
+
+            LauncherTheme(dark, appearance, viewModel.icons) {
+                // Home is the bottom of the stack, so Back returns to it but never closes it.
+                BackHandler { viewModel.show(Screen.HOME) }
+                when (screen) {
+                    Screen.HOME -> HomeScreen(
+                        favourites = lists.favourites,
+                        actions = viewModel,
+                        showSetDefault = !isDefault,
+                        onSetDefault = {
+                            requestHomeRole.launch(roleManager.createRequestRoleIntent(RoleManager.ROLE_HOME))
+                        },
+                        onOpenApps = { viewModel.show(Screen.APPS) },
+                        onOpenSettings = { viewModel.show(Screen.SETTINGS) },
+                        onOpenNotifications = { orExplain(GestureService.openNotifications()) },
+                        onLock = { orExplain(GestureService.lockScreen()) },
+                    )
+                    Screen.APPS -> AppListScreen(
+                        lists = lists,
+                        query = viewModel.query,
+                        onQueryChange = { viewModel.query = it },
+                        actions = viewModel,
+                        onOpenSettings = { viewModel.show(Screen.SETTINGS) },
+                    )
+                    Screen.SETTINGS -> SettingsScreen(
+                        appearance = appearance,
+                        onAppearanceChange = viewModel::setAppearance,
+                        icons = viewModel.icons,
+                        gesturesOn = gesturesOn,
+                        onOpenGestureSettings = {
+                            startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                        },
+                        hidden = lists.hidden,
+                        actions = viewModel,
+                    )
+                }
+            }
+        }
+    }
+
+    /** The Home button was pressed while the launcher was already running. */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        viewModel.show(Screen.HOME)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        refreshDefault()
+        gesturesOn = GestureService.isRunning
+    }
+
+    override fun onStop() {
+        super.onStop()
+        // Coming back from an app should show the home screen, not the last search.
+        if (viewModel.screen == Screen.APPS && !isChangingConfigurations) viewModel.show(Screen.HOME)
+    }
+
+    private fun orExplain(worked: Boolean) {
+        if (!worked) Toast.makeText(this, R.string.gestures_off, Toast.LENGTH_SHORT).show()
+    }
+
+    private fun refreshDefault() {
+        isDefault = !roleManager.isRoleAvailable(RoleManager.ROLE_HOME) ||
+            roleManager.isRoleHeld(RoleManager.ROLE_HOME)
+    }
+}

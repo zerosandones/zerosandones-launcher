@@ -1,0 +1,87 @@
+package app.minimallauncher.data
+
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import app.minimallauncher.apps.AppEntry
+import app.minimallauncher.apps.AppKey
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.io.File
+
+class LauncherSettingsTest {
+
+    @get:Rule
+    val folder = TemporaryFolder()
+
+    private val a = AppKey("a", "a.Main", 0)
+    private val b = AppKey("b", "b.Main", 0)
+    private val c = AppKey("c", "c.Main", 0)
+    private val apps = listOf(AppEntry(a, "Alpha"), AppEntry(b, "Beta"), AppEntry(c, "Gamma"))
+
+    @Test
+    fun `hiding removes an app from the list and home screen`() {
+        val settings = LauncherSettings(favourites = listOf(a, b)).withHidden(a, true)
+        val lists = apps.applySettings(settings)
+        assertEquals(listOf(b, c), lists.visible.map { it.key })
+        assertEquals(listOf(b), lists.favourites.map { it.key })
+        assertEquals(listOf(a), lists.hidden.map { it.key })
+        assertEquals(3, apps.applySettings(settings.withHidden(a, false)).visible.size)
+    }
+
+    @Test
+    fun `renaming changes the label and sort order but keeps the original name`() {
+        val lists = apps.applySettings(LauncherSettings().withName(a, "  Zed\n "))
+        assertEquals(listOf("Beta", "Gamma", "Zed"), lists.visible.map { it.label })
+        assertEquals("Alpha", lists.visible.last().originalLabel)
+    }
+
+    @Test
+    fun `blank name restores the original`() {
+        assertEquals(LauncherSettings(), LauncherSettings().withName(a, "Zed").withName(a, "  "))
+    }
+
+    @Test
+    fun `favourites keep their order and ignore uninstalled apps`() {
+        val gone = AppKey("gone", "gone.Main", 0)
+        val lists = apps.applySettings(LauncherSettings(favourites = listOf(c, gone, a)))
+        assertEquals(listOf(c, a), lists.favourites.map { it.key })
+    }
+
+    @Test
+    fun `adding a favourite twice has no effect`() {
+        val once = LauncherSettings().withFavourite(a, true)
+        assertEquals(once, once.withFavourite(a, true))
+    }
+
+    @Test
+    fun `moving a favourite skips ones that are not shown and stops at the ends`() {
+        val settings = LauncherSettings(favourites = listOf(a, b, c))
+        assertEquals(listOf(c, a, b), settings.withFavouriteMoved(c, true, setOf(a, c)).favourites)
+        assertEquals(listOf(b, a, c), settings.withFavouriteMoved(a, false, setOf(a, b, c)).favourites)
+        assertEquals(settings, settings.withFavouriteMoved(a, true, setOf(a, b, c)))
+    }
+
+    @Test
+    fun `settings are still there when the file is reopened`() = runBlocking {
+        val file = File(folder.root, "test.preferences_pb")
+        val expected = LauncherSettings(
+            listOf(c, a), setOf(b), mapOf(a to "My app / tab"),
+            Appearance(ThemeMode.DARK, false, TextSize.LARGE, true, "some.pack"),
+        )
+        withStore(file) { store -> store.update { expected } }
+        withStore(file) { store -> assertEquals(expected, store.settings.first()) }
+    }
+
+    private suspend fun withStore(file: File, block: suspend (SettingsStore) -> Unit) {
+        val job = Job()
+        block(SettingsStore(PreferenceDataStoreFactory.create(scope = CoroutineScope(Dispatchers.IO + job)) { file }))
+        job.cancelAndJoin()
+    }
+}
