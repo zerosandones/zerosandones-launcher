@@ -61,6 +61,9 @@ fun SettingsScreen(
             section(R.string.gestures)
             item {
                 Note(stringResource(R.string.gestures_explained))
+                if (!gesturesOn) {
+                    Note(stringResource(R.string.gestures_how_to, stringResource(R.string.gesture_service_label)))
+                }
                 Row(rowModifier, verticalAlignment = Alignment.CenterVertically) {
                     RowText(
                         stringResource(if (gesturesOn) R.string.gestures_status_on else R.string.gestures_status_off),

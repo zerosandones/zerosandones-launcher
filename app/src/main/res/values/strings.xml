@@ -36,6 +36,7 @@
 
     <string name="gestures">Gestures</string>
     <string name="gestures_explained">Swipe up on the home screen for all apps. Swiping down for notifications and double-tapping to lock need the accessibility service, which does only those two things and can’t read your screen.</string>
+    <string name="gestures_how_to">To turn them on, tap the button below, then choose Installed apps (or Downloaded apps) > %1$s.</string>
     <string name="gestures_manage">Turn on or off</string>
     <string name="gestures_status_on">Swipe down and double-tap are on</string>
     <string name="gestures_status_off">Swipe down and double-tap are off</string>
