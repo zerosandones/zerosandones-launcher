@@ -1,22 +1,29 @@
 package app.minimallauncher.ui
 
+import android.graphics.Typeface
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import app.minimallauncher.data.Appearance
+import app.minimallauncher.fonts.FontOption
 import app.minimallauncher.icons.IconLoader
 
-/** The launcher's own text size choice, for views that can't use [LocalDensity]. */
-val LocalTextScale = staticCompositionLocalOf { 1f }
+/** The chosen font, for views that can't use the theme's text styles. */
+val LocalTypeface = staticCompositionLocalOf<Typeface> { Typeface.DEFAULT }
 
 /** Which icons to draw. The loader is null when icons are turned off. */
 data class IconChoice(val loader: IconLoader? = null, val pack: String? = null)
@@ -35,10 +42,18 @@ private val PlainDark = darkColorScheme(
 )
 
 @Composable
-fun LauncherTheme(dark: Boolean, appearance: Appearance, icons: IconLoader, content: @Composable () -> Unit) {
+fun LauncherTheme(
+    dark: Boolean,
+    appearance: Appearance,
+    fonts: List<FontOption>,
+    icons: IconLoader,
+    content: @Composable () -> Unit,
+) {
     val context = LocalContext.current
     val density = LocalDensity.current
-    val scale = appearance.textSize.scale
+    // Falls back to the phone's own font if the chosen one has gone.
+    val font = fonts.firstOrNull { it.id == appearance.font && it.id.isNotEmpty() }
+    val typography = remember(font) { if (font == null) Typography() else Typography().with(FontFamily(font.typeface)) }
     val colours = when {
         appearance.wallpaperColours && dark -> dynamicDarkColorScheme(context)
         appearance.wallpaperColours -> dynamicLightColorScheme(context)
@@ -46,10 +61,39 @@ fun LauncherTheme(dark: Boolean, appearance: Appearance, icons: IconLoader, cont
         else -> PlainLight
     }
     CompositionLocalProvider(
-        LocalTextScale provides scale,
-        LocalDensity provides Density(density.density, density.fontScale * scale),
+        LocalTypeface provides (font?.typeface ?: Typeface.DEFAULT),
+        LocalDensity provides EvenlyScaled(density, appearance.textSize / 100f),
         LocalIcons provides if (appearance.showIcons) IconChoice(icons, appearance.iconPack) else IconChoice(),
     ) {
-        MaterialTheme(colorScheme = colours, content = content)
+        MaterialTheme(colorScheme = colours, typography = typography, content = content)
     }
 }
+
+/**
+ * Applies the launcher's own text size on top of the phone's. Android enlarges big text less than
+ * small text, which would leave the clock almost the same size, so [scale] is applied to all equally.
+ */
+private data class EvenlyScaled(private val phone: Density, private val scale: Float) : Density {
+    override val density: Float get() = phone.density
+    override val fontScale: Float get() = phone.fontScale * scale
+    override fun TextUnit.toDp(): Dp = with(phone) { toDp() } * scale
+    override fun Dp.toSp(): TextUnit = with(phone) { (this@toSp / scale).toSp() }
+}
+
+private fun Typography.with(font: FontFamily) = Typography(
+    displayLarge = displayLarge.copy(fontFamily = font),
+    displayMedium = displayMedium.copy(fontFamily = font),
+    displaySmall = displaySmall.copy(fontFamily = font),
+    headlineLarge = headlineLarge.copy(fontFamily = font),
+    headlineMedium = headlineMedium.copy(fontFamily = font),
+    headlineSmall = headlineSmall.copy(fontFamily = font),
+    titleLarge = titleLarge.copy(fontFamily = font),
+    titleMedium = titleMedium.copy(fontFamily = font),
+    titleSmall = titleSmall.copy(fontFamily = font),
+    bodyLarge = bodyLarge.copy(fontFamily = font),
+    bodyMedium = bodyMedium.copy(fontFamily = font),
+    bodySmall = bodySmall.copy(fontFamily = font),
+    labelLarge = labelLarge.copy(fontFamily = font),
+    labelMedium = labelMedium.copy(fontFamily = font),
+    labelSmall = labelSmall.copy(fontFamily = font),
+)

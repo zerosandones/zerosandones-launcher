@@ -10,13 +10,17 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.net.toUri
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -27,6 +31,8 @@ import app.minimallauncher.ui.AppListScreen
 import app.minimallauncher.ui.AskDialog
 import app.minimallauncher.ui.HomeScreen
 import app.minimallauncher.ui.LauncherTheme
+import app.minimallauncher.ui.LocalHomeLook
+import app.minimallauncher.ui.homeLook
 import app.minimallauncher.ui.LauncherViewModel
 import app.minimallauncher.ui.PanelView
 import app.minimallauncher.ui.Screen
@@ -55,39 +61,46 @@ class MainActivity : ComponentActivity() {
             val lists by viewModel.lists.collectAsStateWithLifecycle()
             val panelSettings by viewModel.panelSettings.collectAsStateWithLifecycle()
             val modelStatus by viewModel.panel.modelStatus.collectAsStateWithLifecycle()
+            val fonts by viewModel.fonts.options.collectAsStateWithLifecycle()
+            val picture by viewModel.background.picture.collectAsStateWithLifecycle()
+            val look = homeLook(appearance, picture)
             val screen = viewModel.screen
 
-            // The home screen is always dark behind the bars; the other screens follow the theme.
-            LaunchedEffect(screen, dark) {
+            // The bars follow the text on the home screen and the theme on the others.
+            LaunchedEffect(screen, dark, look.darkText) {
+                val darkIcons = if (screen == Screen.HOME) look.darkText else !dark
                 WindowCompat.getInsetsController(window, window.decorView).apply {
-                    isAppearanceLightStatusBars = screen != Screen.HOME && !dark
-                    isAppearanceLightNavigationBars = screen != Screen.HOME && !dark
+                    isAppearanceLightStatusBars = darkIcons
+                    isAppearanceLightNavigationBars = darkIcons
                 }
             }
 
-            LauncherTheme(dark, appearance, viewModel.icons) {
+            LauncherTheme(dark, appearance, fonts, viewModel.icons) {
                 // Home is the bottom of the stack, so Back returns to it but never closes it.
                 BackHandler { viewModel.show(Screen.HOME) }
                 when (screen) {
-                    Screen.HOME -> HomeScreen(
-                        favourites = lists.favourites,
-                        panel = {
-                            if (panelSettings?.enabled == true) {
-                                val state by viewModel.panelState.collectAsStateWithLifecycle()
-                                val loading by viewModel.panel.loading.collectAsStateWithLifecycle()
-                                PanelView(state, loading, viewModel::refreshPanel) { openLink(it.url) }
-                            }
-                        },
-                        actions = viewModel,
-                        showSetDefault = !isDefault,
-                        onSetDefault = {
-                            requestHomeRole.launch(roleManager.createRequestRoleIntent(RoleManager.ROLE_HOME))
-                        },
-                        onOpenApps = { viewModel.show(Screen.APPS) },
-                        onOpenSettings = { viewModel.show(Screen.SETTINGS) },
-                        onOpenNotifications = { orExplain(GestureService.openNotifications()) },
-                        onLock = { orExplain(GestureService.lockScreen()) },
-                    )
+                    Screen.HOME -> CompositionLocalProvider(LocalHomeLook provides look) {
+                        HomeScreen(
+                            favourites = lists.favourites,
+                            picture = remember(picture) { picture?.bitmap?.asImageBitmap() },
+                            panel = {
+                                if (panelSettings?.enabled == true) {
+                                    val state by viewModel.panelState.collectAsStateWithLifecycle()
+                                    val loading by viewModel.panel.loading.collectAsStateWithLifecycle()
+                                    PanelView(state, loading, viewModel::refreshPanel) { openLink(it.url) }
+                                }
+                            },
+                            actions = viewModel,
+                            showSetDefault = !isDefault,
+                            onSetDefault = {
+                                requestHomeRole.launch(roleManager.createRequestRoleIntent(RoleManager.ROLE_HOME))
+                            },
+                            onOpenApps = { viewModel.show(Screen.APPS) },
+                            onOpenSettings = { viewModel.show(Screen.SETTINGS) },
+                            onOpenNotifications = { orExplain(GestureService.openNotifications()) },
+                            onLock = { orExplain(GestureService.lockScreen()) },
+                        )
+                    }
                     Screen.APPS -> AppListScreen(
                         lists = lists,
                         query = viewModel.query,
@@ -101,6 +114,15 @@ class MainActivity : ComponentActivity() {
                     Screen.SETTINGS -> SettingsScreen(
                         appearance = appearance,
                         onAppearanceChange = viewModel::setAppearance,
+                        hasPicture = picture != null,
+                        onCreatePicture = { report(viewModel.createPicture(it)) },
+                        onChoosePicture = {
+                            pickPicture.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                        },
+                        onRemovePicture = viewModel::removePicture,
+                        fonts = fonts,
+                        onAddFont = ::chooseFont,
+                        onRemoveFont = viewModel::removeFont,
                         icons = viewModel.icons,
                         gesturesOn = gesturesOn,
                         onOpenGestureSettings = {
@@ -119,6 +141,22 @@ class MainActivity : ComponentActivity() {
                 viewModel.askChoices?.let { apps ->
                     AskDialog(apps, { report(viewModel.onAskAppChosen(it)) }, viewModel::dismissAskChoices)
                 }
+            }
+        }
+    }
+
+    private val pickFont = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            viewModel.addFont(uri) { worked ->
+                if (!worked) Toast.makeText(this, R.string.font_failed, Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
+    private val pickPicture = registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) {
+            viewModel.setPicture(uri) { worked ->
+                if (!worked) Toast.makeText(this, R.string.background_failed, Toast.LENGTH_LONG).show()
             }
         }
     }
@@ -148,6 +186,15 @@ class MainActivity : ComponentActivity() {
             AskResult.COPIED -> Toast.makeText(this, R.string.ask_copied, Toast.LENGTH_LONG).show()
             AskResult.FAILED -> Toast.makeText(this, R.string.ask_failed, Toast.LENGTH_SHORT).show()
             AskResult.SENT, null -> Unit
+        }
+    }
+
+    private fun chooseFont() {
+        try {
+            // Font files are reported as many different types, so any file can be picked and is then checked.
+            pickFont.launch(arrayOf("*/*"))
+        } catch (_: ActivityNotFoundException) {
+            Toast.makeText(this, R.string.no_file_picker, Toast.LENGTH_SHORT).show()
         }
     }
 

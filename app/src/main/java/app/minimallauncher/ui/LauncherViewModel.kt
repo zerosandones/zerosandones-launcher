@@ -1,6 +1,7 @@
 package app.minimallauncher.ui
 
 import android.app.Application
+import android.net.Uri
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -12,11 +13,15 @@ import app.minimallauncher.apps.AppRepository
 import app.minimallauncher.ask.AskApp
 import app.minimallauncher.ask.AskApps
 import app.minimallauncher.ask.AskResult
+import app.minimallauncher.background.Background
+import app.minimallauncher.background.picturePrompt
 import app.minimallauncher.data.AppLists
 import app.minimallauncher.data.Appearance
 import app.minimallauncher.data.LauncherSettings
 import app.minimallauncher.data.SettingsStore
 import app.minimallauncher.data.applySettings
+import app.minimallauncher.fonts.FontOption
+import app.minimallauncher.fonts.Fonts
 import app.minimallauncher.icons.IconLoader
 import app.minimallauncher.panel.InfoPanel
 import app.minimallauncher.panel.PanelSettings
@@ -39,6 +44,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private val store = SettingsStore(application)
 
     val icons = IconLoader(application)
+    val fonts = Fonts(application)
+    val background = Background.get(application)
     val panel = InfoPanel(application)
     val panelSettings: StateFlow<PanelSettings?> = panel.settings.stateIn(viewModelScope, SharingStarted.Eagerly, null)
     val panelState: StateFlow<PanelState> = panel.state.stateIn(viewModelScope, SharingStarted.Eagerly, PanelState())
@@ -94,6 +101,37 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     fun setAppearance(change: (Appearance) -> Appearance) =
         update { it.copy(appearance = change(it.appearance)) }
+
+    /** Adds a font file and switches to it. [onResult] is told whether it worked. */
+    fun addFont(uri: Uri, onResult: (Boolean) -> Unit) {
+        viewModelScope.launch {
+            val id = fonts.import(uri)
+            if (id != null) store.update { it.copy(appearance = it.appearance.copy(font = id)) }
+            onResult(id != null)
+        }
+    }
+
+    fun removeFont(font: FontOption) {
+        viewModelScope.launch {
+            store.update { if (it.appearance.font == font.id) it.copy(appearance = it.appearance.copy(font = "")) else it }
+            fonts.remove(font)
+        }
+    }
+
+    fun setPicture(uri: Uri, onResult: (Boolean) -> Unit) {
+        viewModelScope.launch { onResult(background.read(uri)?.let { background.set(it) } ?: false) }
+    }
+
+    fun removePicture() {
+        viewModelScope.launch { background.remove() }
+    }
+
+    /** Sends the description to an app that can make pictures, or asks which app to use. */
+    fun createPicture(description: String): AskResult? {
+        val prompt = picturePrompt(description)
+        val app = askApps.pictureApp() ?: return null.also { chooseAskApp(prompt) }
+        return askApps.ask(app, prompt)
+    }
 
     fun setPanel(change: (PanelSettings) -> PanelSettings) {
         viewModelScope.launch { panel.updateSettings(change) }

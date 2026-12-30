@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -40,11 +41,21 @@ class SettingsStore(private val store: DataStore<Preferences>) {
         appearance = Appearance(
             theme = enumOrDefault(this[THEME], ThemeMode.SYSTEM),
             wallpaperColours = this[WALLPAPER_COLOURS] ?: true,
-            textSize = enumOrDefault(this[TEXT_SIZE], TextSize.NORMAL),
+            textSize = (this[TEXT_PERCENT] ?: oldTextSize()).coerceIn(TEXT_SIZES),
+            font = this[FONT].orEmpty(),
+            homeTextColour = this[HOME_TEXT_COLOUR],
+            homeTint = (this[HOME_TINT] ?: 40).coerceIn(0, 100),
             showIcons = this[SHOW_ICONS] ?: false,
             iconPack = this[ICON_PACK]?.ifEmpty { null },
         ),
     )
+
+    /** Version 0.1 offered three sizes. */
+    private fun Preferences.oldTextSize() = when (this[OLD_TEXT_SIZE]) {
+        "SMALL" -> 85
+        "LARGE" -> 125
+        else -> 100
+    }
 
     private inline fun <reified T : Enum<T>> enumOrDefault(name: String?, default: T): T =
         enumValues<T>().firstOrNull { it.name == name } ?: default
@@ -56,7 +67,10 @@ class SettingsStore(private val store: DataStore<Preferences>) {
         val appearance = settings.appearance
         this[THEME] = appearance.theme.name
         this[WALLPAPER_COLOURS] = appearance.wallpaperColours
-        this[TEXT_SIZE] = appearance.textSize.name
+        this[TEXT_PERCENT] = appearance.textSize
+        this[FONT] = appearance.font
+        if (appearance.homeTextColour == null) remove(HOME_TEXT_COLOUR) else this[HOME_TEXT_COLOUR] = appearance.homeTextColour
+        this[HOME_TINT] = appearance.homeTint
         this[SHOW_ICONS] = appearance.showIcons
         this[ICON_PACK] = appearance.iconPack.orEmpty()
     }
@@ -67,7 +81,11 @@ class SettingsStore(private val store: DataStore<Preferences>) {
         val RENAMES = stringSetPreferencesKey("renames")
         val THEME = stringPreferencesKey("theme")
         val WALLPAPER_COLOURS = booleanPreferencesKey("wallpaper_colours")
-        val TEXT_SIZE = stringPreferencesKey("text_size")
+        val OLD_TEXT_SIZE = stringPreferencesKey("text_size")
+        val TEXT_PERCENT = intPreferencesKey("text_percent")
+        val FONT = stringPreferencesKey("font")
+        val HOME_TEXT_COLOUR = intPreferencesKey("home_text_colour")
+        val HOME_TINT = intPreferencesKey("home_tint")
         val SHOW_ICONS = booleanPreferencesKey("show_icons")
         val ICON_PACK = stringPreferencesKey("icon_pack")
     }

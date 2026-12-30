@@ -41,6 +41,10 @@ class AskApps(private val context: Context) {
         return list().firstOrNull { it.component == saved }
     }
 
+    /** An installed app that can make pictures, which not every AI app can. */
+    fun pictureApp(): AskApp? = list().filter { it.component.packageName in PICTURE_PACKAGES }
+        .minByOrNull { PICTURE_PACKAGES.indexOf(it.component.packageName) }
+
     fun setDefault(app: AskApp) = prefs.edit { putString(DEFAULT, app.component.flattenToString()) }
 
     fun ask(app: AskApp, question: String): AskResult {
@@ -75,6 +79,7 @@ class AskApps(private val context: Context) {
 
     private companion object {
         const val DEFAULT = "default"
+        val PICTURE_PACKAGES = listOf("com.google.android.apps.bard", "com.openai.chatgpt")
         val AI_PACKAGES = listOf(
             "com.anthropic.claude",
             "com.openai.chatgpt",

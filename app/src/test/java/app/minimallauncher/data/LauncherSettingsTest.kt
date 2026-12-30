@@ -1,6 +1,8 @@
 package app.minimallauncher.data
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
 import app.minimallauncher.apps.AppEntry
 import app.minimallauncher.apps.AppKey
 import kotlinx.coroutines.CoroutineScope
@@ -73,10 +75,22 @@ class LauncherSettingsTest {
         val file = File(folder.root, "test.preferences_pb")
         val expected = LauncherSettings(
             listOf(c, a), setOf(b), mapOf(a to "My app / tab"),
-            Appearance(ThemeMode.DARK, false, TextSize.LARGE, true, "some.pack"),
+            Appearance(ThemeMode.DARK, false, 135, "serif", 0xFF112233.toInt(), 20, true, "some.pack"),
         )
         withStore(file) { store -> store.update { expected } }
         withStore(file) { store -> assertEquals(expected, store.settings.first()) }
+    }
+
+    @Test
+    fun `keeps the text size chosen in version 0,1`() = runBlocking {
+        val job = Job()
+        val data = PreferenceDataStoreFactory.create(scope = CoroutineScope(Dispatchers.IO + job)) { File(folder.root, "old.preferences_pb") }
+        data.edit { it[stringPreferencesKey("text_size")] = "LARGE" }
+        val store = SettingsStore(data)
+        assertEquals(125, store.settings.first().appearance.textSize)
+        store.update { it.copy(appearance = it.appearance.copy(textSize = 90)) }
+        assertEquals(90, store.settings.first().appearance.textSize)
+        job.cancelAndJoin()
     }
 
     private suspend fun withStore(file: File, block: suspend (SettingsStore) -> Unit) {

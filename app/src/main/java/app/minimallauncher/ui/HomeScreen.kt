@@ -1,14 +1,19 @@
 package app.minimallauncher.ui
 
+import android.graphics.Paint
+import android.text.format.DateFormat
+import android.util.TypedValue
 import android.widget.TextClock
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -23,22 +28,24 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import app.minimallauncher.R
 import app.minimallauncher.apps.AppEntry
 import kotlin.math.abs
 
-/** Darkens the wallpaper so white text stays readable on any picture. */
-private val Scrim = Color.Black.copy(alpha = 0.4f)
-
 @Composable
 fun HomeScreen(
     favourites: List<AppEntry>,
+    picture: ImageBitmap?,
     panel: @Composable () -> Unit,
     actions: AppActions,
     showSetDefault: Boolean,
@@ -53,10 +60,14 @@ fun HomeScreen(
     val openNotifications by rememberUpdatedState(onOpenNotifications)
     val lock by rememberUpdatedState(onLock)
 
+    val look = LocalHomeLook.current
+    if (picture != null) {
+        Image(picture, contentDescription = null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+    }
     Column(
         Modifier
             .fillMaxSize()
-            .background(Scrim)
+            .background(look.tint)
             .pointerInput(Unit) { detectTapGestures(onDoubleTap = { lock() }, onLongPress = { openSettings() }) }
             .pointerInput(Unit) {
                 val threshold = 48.dp.toPx()
@@ -93,7 +104,7 @@ fun HomeScreen(
                     isFavourite = true,
                     actions = actions,
                     style = MaterialTheme.typography.headlineSmall,
-                    color = Color.White,
+                    color = look.text,
                     showMove = favourites.size > 1,
                 )
             }
@@ -105,32 +116,56 @@ fun HomeScreen(
         }
         // Also reachable by swiping up; the button keeps it usable with TalkBack or a keyboard.
         TextButton(onClick = onOpenApps, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-            Text(stringResource(R.string.all_apps), color = Color.White)
+            Text(stringResource(R.string.all_apps), color = look.text)
         }
     }
 }
 
 /** TextClock follows the system's time zone and 12/24-hour setting by itself. */
 @Composable
-private fun ColumnScope.Clock() {
-    val modifier = Modifier.padding(horizontal = 24.dp)
-    val scale = LocalTextScale.current
-    AndroidView(
-        factory = { TextClock(it).apply { setTextColor(Color.White.toArgb()) } },
-        update = { it.textSize = 64f * scale },
-        modifier = modifier,
-    )
+private fun Clock() {
+    val context = LocalContext.current
+    val typeface = LocalTypeface.current
+    val colour = LocalHomeLook.current.text.toArgb()
+    BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 24.dp)) {
+        val density = LocalDensity.current
+        // A wide font or large text size must not push the time onto a second line.
+        val size = with(density) { 64.sp.toPx() }.let { wanted ->
+            val paint = Paint().apply {
+                this.typeface = typeface
+                textSize = wanted
+            }
+            val widest = if (DateFormat.is24HourFormat(context)) "00:00" else "00:00 PM"
+            wanted * minOf(1f, constraints.maxWidth / (paint.measureText(widest) * 1.02f))
+        }
+        AndroidView(
+            factory = {
+                TextClock(it).apply {
+                    maxLines = 1
+                }
+            },
+            update = {
+                it.typeface = typeface
+                it.setTextColor(colour)
+                it.setTextSize(TypedValue.COMPLEX_UNIT_PX, size)
+            },
+        )
+    }
+    val dateSize = with(LocalDensity.current) { 18.sp.toPx() }
     AndroidView(
         factory = {
             TextClock(it).apply {
-                val pattern = android.text.format.DateFormat.getBestDateTimePattern(textLocale, "EEEEdMMMM")
+                val pattern = DateFormat.getBestDateTimePattern(textLocale, "EEEEdMMMM")
                 format12Hour = pattern
                 format24Hour = pattern
-                setTextColor(Color.White.toArgb())
             }
         },
-        update = { it.textSize = 18f * scale },
-        modifier = modifier,
+        update = {
+            it.typeface = typeface
+            it.setTextColor(colour)
+            it.setTextSize(TypedValue.COMPLEX_UNIT_PX, dateSize)
+        },
+        modifier = Modifier.padding(horizontal = 24.dp),
     )
     Spacer(Modifier.height(24.dp))
 }

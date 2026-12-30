@@ -54,6 +54,20 @@
             </intent-filter>
         </activity>
 
+        <!-- Appears in the share list of other apps for pictures. -->
+        <activity
+            android:name=".background.SetBackgroundActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:label="@string/background_share"
+            android:theme="@style/SetBackground">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
+            </intent-filter>
+        </activity>
+
         <service
             android:name=".gestures.GestureService"
             android:exported="false"

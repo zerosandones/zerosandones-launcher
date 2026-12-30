@@ -9,7 +9,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -19,11 +18,10 @@ import app.minimallauncher.panel.Headline
 import app.minimallauncher.panel.PanelError
 import app.minimallauncher.panel.PanelState
 
-private val Faint = Color.White.copy(alpha = 0.75f)
-
 /** Tapping the weather or note refreshes the panel; tapping a headline opens it. */
 @Composable
 fun PanelView(state: PanelState, loading: Boolean, onRefresh: () -> Unit, onOpen: (Headline) -> Unit) {
+    val look = LocalHomeLook.current
     Column(Modifier.fillMaxWidth().padding(bottom = 16.dp)) {
         Column(
             Modifier
@@ -32,15 +30,15 @@ fun PanelView(state: PanelState, loading: Boolean, onRefresh: () -> Unit, onOpen
                 .padding(horizontal = 24.dp, vertical = 8.dp),
         ) {
             listOf(state.weather, state.text).filter { it.isNotEmpty() }.forEach {
-                Text(it, Modifier.padding(bottom = 8.dp), color = Color.White, style = MaterialTheme.typography.bodyLarge)
+                Text(it, Modifier.padding(bottom = 8.dp), color = look.text, style = MaterialTheme.typography.bodyLarge)
             }
-            Text(status(state, loading), color = Faint, style = MaterialTheme.typography.bodySmall)
+            Text(status(state, loading), color = look.faint, style = MaterialTheme.typography.bodySmall)
         }
         state.headlines.forEach { headline ->
             Text(
                 text = headline.title,
                 style = MaterialTheme.typography.bodyMedium,
-                color = Color.White,
+                color = look.text,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.fillMaxWidth().clickable { onOpen(headline) }.padding(horizontal = 24.dp, vertical = 8.dp),

@@ -6,12 +6,20 @@ import app.minimallauncher.apps.sortedByLabel
 
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
-enum class TextSize(val scale: Float) { SMALL(0.85f), NORMAL(1f), LARGE(1.25f) }
+/** Percentages of the normal size. */
+val TEXT_SIZES = 70..160
 
 data class Appearance(
     val theme: ThemeMode = ThemeMode.SYSTEM,
     val wallpaperColours: Boolean = true,
-    val textSize: TextSize = TextSize.NORMAL,
+    /** One of [TEXT_SIZES]. */
+    val textSize: Int = 100,
+    /** A font's id, or empty for the phone's own font. */
+    val font: String = "",
+    /** Home screen text as 0xAARRGGBB, or null to suit the picture. */
+    val homeTextColour: Int? = null,
+    /** How strongly the picture behind the home screen text is tinted, in percent. */
+    val homeTint: Int = 40,
     val showIcons: Boolean = false,
     /** Package name of the chosen icon pack, or null for the apps' own icons. */
     val iconPack: String? = null,
