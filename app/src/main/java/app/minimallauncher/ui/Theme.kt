@@ -25,8 +25,8 @@ import app.minimallauncher.icons.IconLoader
 /** The chosen font, for views that can't use the theme's text styles. */
 val LocalTypeface = staticCompositionLocalOf<Typeface> { Typeface.DEFAULT }
 
-/** Which icons to draw. The loader is null when icons are turned off. */
-data class IconChoice(val loader: IconLoader? = null, val pack: String? = null)
+/** Which icons to draw. [beside] is whether app names have them too; the toolbar always does. */
+data class IconChoice(val loader: IconLoader? = null, val pack: String? = null, val beside: Boolean = false)
 
 val LocalIcons = staticCompositionLocalOf { IconChoice() }
 
@@ -63,7 +63,7 @@ fun LauncherTheme(
     CompositionLocalProvider(
         LocalTypeface provides (font?.typeface ?: Typeface.DEFAULT),
         LocalDensity provides EvenlyScaled(density, appearance.textSize / 100f),
-        LocalIcons provides if (appearance.showIcons) IconChoice(icons, appearance.iconPack) else IconChoice(),
+        LocalIcons provides IconChoice(icons, appearance.iconPack, appearance.showIcons),
     ) {
         MaterialTheme(colorScheme = colours, typography = typography, content = content)
     }

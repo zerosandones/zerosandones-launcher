@@ -45,6 +45,7 @@ import kotlin.math.abs
 @Composable
 fun HomeScreen(
     favourites: List<AppEntry>,
+    toolbar: List<AppEntry>,
     picture: ImageBitmap?,
     panel: @Composable () -> Unit,
     actions: AppActions,
@@ -105,6 +106,7 @@ fun HomeScreen(
                     actions = actions,
                     style = MaterialTheme.typography.headlineSmall,
                     color = look.text,
+                    toolbar = toolbar,
                     showMove = favourites.size > 1,
                 )
             }
@@ -118,6 +120,7 @@ fun HomeScreen(
         TextButton(onClick = onOpenApps, modifier = Modifier.align(Alignment.CenterHorizontally)) {
             Text(stringResource(R.string.all_apps), color = look.text)
         }
+        if (toolbar.isNotEmpty()) Toolbar(toolbar, actions, Modifier.padding(top = 8.dp))
     }
 }
 

@@ -34,6 +34,7 @@ class SettingsStore(private val store: DataStore<Preferences>) {
 
     private fun Preferences.toSettings() = LauncherSettings(
         favourites = this[FAVOURITES].orEmpty().lines().mapNotNull(AppKey::decode).distinct(),
+        toolbar = this[TOOLBAR].orEmpty().lines().mapNotNull(AppKey::decode).distinct(),
         hidden = this[HIDDEN].orEmpty().mapNotNull(AppKey::decode).toSet(),
         renames = this[RENAMES].orEmpty().mapNotNull { line ->
             AppKey.decode(line.substringBefore('\t'))?.let { it to line.substringAfter('\t') }
@@ -62,6 +63,7 @@ class SettingsStore(private val store: DataStore<Preferences>) {
 
     private fun MutablePreferences.write(settings: LauncherSettings) {
         this[FAVOURITES] = settings.favourites.joinToString("\n") { it.encode() }
+        this[TOOLBAR] = settings.toolbar.joinToString("\n") { it.encode() }
         this[HIDDEN] = settings.hidden.map { it.encode() }.toSet()
         this[RENAMES] = settings.renames.map { (key, name) -> "${key.encode()}\t$name" }.toSet()
         val appearance = settings.appearance
@@ -77,6 +79,7 @@ class SettingsStore(private val store: DataStore<Preferences>) {
 
     private companion object {
         val FAVOURITES = stringPreferencesKey("favourites")
+        val TOOLBAR = stringPreferencesKey("toolbar")
         val HIDDEN = stringSetPreferencesKey("hidden")
         val RENAMES = stringSetPreferencesKey("renames")
         val THEME = stringPreferencesKey("theme")

@@ -166,7 +166,7 @@ fun SettingsScreen(
                     onAppearanceChange { it.copy(showIcons = on) }
                 }
             }
-            if (appearance.showIcons && packs.isNotEmpty()) {
+            if (packs.isNotEmpty()) {
                 item {
                     // Also the selected choice when the saved pack has been uninstalled.
                     Choice(stringResource(R.string.own_icons), packs.none { it.packageName == appearance.iconPack }) {

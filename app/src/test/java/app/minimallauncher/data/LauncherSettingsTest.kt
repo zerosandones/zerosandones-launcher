@@ -71,10 +71,22 @@ class LauncherSettingsTest {
     }
 
     @Test
+    fun `toolbar holds five apps and only missing ones make way`() {
+        val keys = (1..7).map { AppKey("p$it", "Main", 0) }
+        val full = keys.take(6).fold(LauncherSettings()) { s, key -> s.withInToolbar(key, true, keys.toSet()) }
+        assertEquals(keys.take(5), full.toolbar)
+        val shown = keys.toSet() - keys[1]
+        assertEquals(listOf(keys[0], keys[2], keys[3], keys[4], keys[6]), full.withInToolbar(keys[6], true, shown).toolbar)
+        assertEquals(listOf(keys[2], keys[0], keys[1], keys[3], keys[4]), full.withToolbarMoved(keys[2], true, shown).toolbar)
+        assertEquals(keys.subList(1, 5), full.withHidden(keys[0], true).toolbar)
+        assertEquals(keys.subList(0, 4), full.withInToolbar(keys[4], false, shown).toolbar)
+    }
+
+    @Test
     fun `settings are still there when the file is reopened`() = runBlocking {
         val file = File(folder.root, "test.preferences_pb")
         val expected = LauncherSettings(
-            listOf(c, a), setOf(b), mapOf(a to "My app / tab"),
+            listOf(c, a), listOf(b, c), setOf(b), mapOf(a to "My app / tab"),
             Appearance(ThemeMode.DARK, false, 135, "serif", 0xFF112233.toInt(), 20, true, "some.pack"),
         )
         withStore(file) { store -> store.update { expected } }

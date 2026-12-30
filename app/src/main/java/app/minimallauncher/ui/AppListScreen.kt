@@ -105,6 +105,7 @@ fun AppListScreen(
                         actions = actions,
                         style = MaterialTheme.typography.titleLarge,
                         color = MaterialTheme.colorScheme.onSurface,
+                        toolbar = lists.toolbar,
                     )
                 }
             }

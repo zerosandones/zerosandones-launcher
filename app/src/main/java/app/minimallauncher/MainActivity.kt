@@ -82,6 +82,7 @@ class MainActivity : ComponentActivity() {
                     Screen.HOME -> CompositionLocalProvider(LocalHomeLook provides look) {
                         HomeScreen(
                             favourites = lists.favourites,
+                            toolbar = lists.toolbar,
                             picture = remember(picture) { picture?.bitmap?.asImageBitmap() },
                             panel = {
                                 if (panelSettings?.enabled == true) {

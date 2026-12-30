@@ -6,7 +6,7 @@ Needs Android 12 or later.
 - **Swipe up** or tap *All apps*: app list. Type to search, press Enter to open the first result.
 - **Swipe down**: notifications. **Double-tap**: lock. Both need the accessibility service, which
   you turn on from the launcher's settings.
-- **Long-press an app**: add to home, reorder, rename, hide, app info, uninstall.
+- **Long-press an app**: add to home or to the toolbar (up to 5 icons at the bottom), reorder, rename, hide, app info, uninstall.
 - **Long-press the home screen**: settings (theme, text size, font, background, text colour, icons, icon packs, hidden apps).
 - **Ask an AI app**: type a question in the app list and tap *Ask*. It goes to your chosen app (Claude,
   ChatGPT, Gemini or anything else that accepts shared text). Long-press *Ask* to pick another app.

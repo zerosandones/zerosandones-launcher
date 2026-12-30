@@ -95,6 +95,16 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         update { it.withFavouriteMoved(key, up, shown) }
     }
 
+    override fun setInToolbar(key: AppKey, inToolbar: Boolean) {
+        val shown = lists.value.toolbar.map { it.key }.toSet()
+        update { it.withInToolbar(key, inToolbar, shown) }
+    }
+
+    override fun moveInToolbar(key: AppKey, left: Boolean) {
+        val shown = lists.value.toolbar.map { it.key }.toSet()
+        update { it.withToolbarMoved(key, left, shown) }
+    }
+
     override fun setHidden(key: AppKey, hidden: Boolean) = update { it.withHidden(key, hidden) }
 
     override fun rename(key: AppKey, name: String) = update { it.withName(key, name) }

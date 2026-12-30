@@ -13,6 +13,11 @@
     <string name="remove_from_home">Remove from home screen</string>
     <string name="move_up">Move up</string>
     <string name="move_down">Move down</string>
+    <string name="add_to_toolbar">Add to toolbar</string>
+    <string name="remove_from_toolbar">Remove from toolbar</string>
+    <string name="toolbar_full">Toolbar is full (5 apps)</string>
+    <string name="move_left">Move left</string>
+    <string name="move_right">Move right</string>
     <string name="rename">Rename</string>
     <string name="rename_hint">Leave blank to use “%1$s”</string>
     <string name="save">Save</string>
@@ -118,7 +123,7 @@
     <string name="colour_forest">Forest green</string>
     <string name="colour_red">Red</string>
     <string name="icons">Icons</string>
-    <string name="show_icons">Show app icons</string>
+    <string name="show_icons">Show icons beside app names</string>
     <string name="own_icons">Apps’ own icons</string>
 
     <string name="gestures">Gestures</string>
