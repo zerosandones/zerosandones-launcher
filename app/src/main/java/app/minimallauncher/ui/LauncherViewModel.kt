@@ -9,12 +9,18 @@ import androidx.lifecycle.viewModelScope
 import app.minimallauncher.apps.AppEntry
 import app.minimallauncher.apps.AppKey
 import app.minimallauncher.apps.AppRepository
+import app.minimallauncher.ask.AskApp
+import app.minimallauncher.ask.AskApps
+import app.minimallauncher.ask.AskResult
 import app.minimallauncher.data.AppLists
 import app.minimallauncher.data.Appearance
 import app.minimallauncher.data.LauncherSettings
 import app.minimallauncher.data.SettingsStore
 import app.minimallauncher.data.applySettings
 import app.minimallauncher.icons.IconLoader
+import app.minimallauncher.panel.InfoPanel
+import app.minimallauncher.panel.PanelSettings
+import app.minimallauncher.panel.PanelState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -33,6 +39,18 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private val store = SettingsStore(application)
 
     val icons = IconLoader(application)
+    val panel = InfoPanel(application)
+    val panelSettings: StateFlow<PanelSettings?> = panel.settings.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    val panelState: StateFlow<PanelState> = panel.state.stateIn(viewModelScope, SharingStarted.Eagerly, PanelState())
+
+    private val askApps = AskApps(application)
+    var askApp by mutableStateOf<AskApp?>(null)
+        private set
+
+    /** The apps to choose from while the user is choosing, otherwise null. */
+    var askChoices by mutableStateOf<List<AskApp>?>(null)
+        private set
+    private var pendingQuestion: String? = null
 
     /** Null until the saved choices have been read, so the screen never flashes the defaults. */
     val appearance: StateFlow<Appearance?> = store.settings.map { it.appearance }
@@ -76,6 +94,53 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     fun setAppearance(change: (Appearance) -> Appearance) =
         update { it.copy(appearance = change(it.appearance)) }
+
+    fun setPanel(change: (PanelSettings) -> PanelSettings) {
+        viewModelScope.launch { panel.updateSettings(change) }
+    }
+
+    fun refreshPanel() {
+        viewModelScope.launch { panel.refresh() }
+    }
+
+    fun downloadModel() {
+        viewModelScope.launch { panel.downloadModel() }
+    }
+
+    /** Called whenever the launcher comes to the front, the only time the on-device model may run. */
+    fun onResume() {
+        askApp = askApps.default()
+        viewModelScope.launch { panel.refreshIfDue() }
+        viewModelScope.launch { panel.checkModel() }
+    }
+
+    /** Sends [question] to the default app, or asks which app to use if there is none. */
+    fun ask(question: String): AskResult? {
+        val app = askApp ?: return null.also { chooseAskApp(question) }
+        return askApps.ask(app, question)
+    }
+
+    /** With a [question], sends it to the chosen app. Without one, just changes the default. */
+    fun chooseAskApp(question: String? = null) {
+        pendingQuestion = question
+        askChoices = askApps.list()
+    }
+
+    fun onAskAppChosen(app: AskApp): AskResult? {
+        val question = pendingQuestion
+        // Picking another app for one question leaves the default alone.
+        if (question == null || askApp == null) {
+            askApps.setDefault(app)
+            askApp = app
+        }
+        dismissAskChoices()
+        return question?.let { askApps.ask(app, it) }
+    }
+
+    fun dismissAskChoices() {
+        pendingQuestion = null
+        askChoices = null
+    }
 
     private fun update(change: (LauncherSettings) -> LauncherSettings) {
         viewModelScope.launch { store.update(change) }

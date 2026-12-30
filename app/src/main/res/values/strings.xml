@@ -21,6 +21,54 @@
     <string name="app_info">App info</string>
     <string name="uninstall">Uninstall</string>
 
+    <string name="ask">Ask an AI app</string>
+    <string name="ask_app">Ask %1$s: “%2$s”</string>
+    <string name="ask_any">Ask an AI app: “%1$s”</string>
+    <string name="ask_choose">Choose an app to ask</string>
+    <string name="ask_explained">Type a question in the app search, then tap Ask to send it to this app. Touch and hold Ask to pick a different app.</string>
+    <string name="ask_none">Not chosen yet</string>
+    <string name="ask_change">Choose</string>
+    <string name="ask_copied">Question copied. Paste it into the app.</string>
+    <string name="ask_failed">Couldn’t open that app</string>
+
+    <string name="panel">Home screen panel</string>
+    <string name="panel_explained">Refreshes when you go to the home screen after 7:00, 12:00 and 18:00, and when you tap it. The town is sent to Open-Meteo and the news topics to Google News. The note is written on this phone.</string>
+    <string name="panel_show">Show the panel</string>
+    <string name="panel_place">Town or city for the weather</string>
+    <string name="panel_headlines">News headlines</string>
+    <string name="panel_topics">News topics</string>
+    <string name="panel_topics_hint">Separate with commas. Blank for world news.</string>
+    <string name="panel_request">Note for Gemini Nano to write</string>
+    <string name="panel_request_hint">It knows only the date and weather. Blank for no note.</string>
+    <string name="panel_refresh">Refresh</string>
+    <string name="panel_loading">Updating…</string>
+    <string name="panel_updated">Updated %1$s</string>
+    <string name="panel_empty">Tap to update</string>
+    <string name="panel_error_offline">Couldn’t get the latest weather or news</string>
+    <string name="panel_error_place">Couldn’t find that town. Check it in settings.</string>
+    <string name="panel_error_download">Download Gemini Nano in settings to get your note</string>
+    <string name="panel_error_busy">Gemini Nano is busy or resting. Try again later.</string>
+    <string name="panel_error_model">Gemini Nano couldn’t write your note</string>
+    <string name="model_ready">Gemini Nano is ready</string>
+    <string name="model_downloadable">Gemini Nano isn’t downloaded yet. It’s large, so use Wi-Fi.</string>
+    <string name="model_downloading">Gemini Nano is downloading</string>
+    <string name="model_unsupported">Gemini Nano isn’t available on this phone</string>
+    <string name="model_download">Download</string>
+    <string name="no_browser">No app can open this link</string>
+
+    <string name="weather">%1$s: %2$s, %3$d to %4$d%5$s</string>
+    <string name="weather_rain">, %1$d%% chance of rain</string>
+    <string name="weather_clear">mostly clear</string>
+    <string name="weather_partly_cloudy">partly cloudy</string>
+    <string name="weather_cloudy">cloudy</string>
+    <string name="weather_fog">fog</string>
+    <string name="weather_drizzle">drizzle</string>
+    <string name="weather_rainy">rain</string>
+    <string name="weather_snow">snow</string>
+    <string name="weather_showers">showers</string>
+    <string name="weather_thunder">thunderstorms</string>
+    <string name="weather_mixed">mixed weather</string>
+
     <string name="theme">Theme</string>
     <string name="theme_system">Follow system</string>
     <string name="theme_light">Light</string>

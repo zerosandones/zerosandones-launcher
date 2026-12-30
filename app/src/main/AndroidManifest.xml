@@ -14,7 +14,15 @@
         <intent>
             <action android:name="com.novalauncher.THEME" />
         </intent>
+        <!-- Apps that a question can be sent to. -->
+        <intent>
+            <action android:name="android.intent.action.SEND" />
+            <data android:mimeType="text/plain" />
+        </intent>
     </queries>
+
+    <!-- For the weather and headlines on the optional home screen panel. -->
+    <uses-permission android:name="android.permission.INTERNET" />
 
     <!-- Needed to open the system's uninstall confirmation. -->
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />

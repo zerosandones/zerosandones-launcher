@@ -1,6 +1,7 @@
 package app.minimallauncher
 
 import android.app.role.RoleManager
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.os.Bundle
 import android.provider.Settings
@@ -16,14 +17,18 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.core.net.toUri
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.minimallauncher.ask.AskResult
 import app.minimallauncher.data.ThemeMode
 import app.minimallauncher.gestures.GestureService
 import app.minimallauncher.ui.AppListScreen
+import app.minimallauncher.ui.AskDialog
 import app.minimallauncher.ui.HomeScreen
 import app.minimallauncher.ui.LauncherTheme
 import app.minimallauncher.ui.LauncherViewModel
+import app.minimallauncher.ui.PanelView
 import app.minimallauncher.ui.Screen
 import app.minimallauncher.ui.SettingsScreen
 
@@ -48,6 +53,8 @@ class MainActivity : ComponentActivity() {
                 ThemeMode.DARK -> true
             }
             val lists by viewModel.lists.collectAsStateWithLifecycle()
+            val panelSettings by viewModel.panelSettings.collectAsStateWithLifecycle()
+            val modelStatus by viewModel.panel.modelStatus.collectAsStateWithLifecycle()
             val screen = viewModel.screen
 
             // The home screen is always dark behind the bars; the other screens follow the theme.
@@ -64,6 +71,13 @@ class MainActivity : ComponentActivity() {
                 when (screen) {
                     Screen.HOME -> HomeScreen(
                         favourites = lists.favourites,
+                        panel = {
+                            if (panelSettings?.enabled == true) {
+                                val state by viewModel.panelState.collectAsStateWithLifecycle()
+                                val loading by viewModel.panel.loading.collectAsStateWithLifecycle()
+                                PanelView(state, loading, viewModel::refreshPanel) { openLink(it.url) }
+                            }
+                        },
                         actions = viewModel,
                         showSetDefault = !isDefault,
                         onSetDefault = {
@@ -78,6 +92,9 @@ class MainActivity : ComponentActivity() {
                         lists = lists,
                         query = viewModel.query,
                         onQueryChange = { viewModel.query = it },
+                        askApp = viewModel.askApp?.label,
+                        onAsk = { report(viewModel.ask(it)) },
+                        onAskOther = { viewModel.chooseAskApp(it) },
                         actions = viewModel,
                         onOpenSettings = { viewModel.show(Screen.SETTINGS) },
                     )
@@ -89,9 +106,18 @@ class MainActivity : ComponentActivity() {
                         onOpenGestureSettings = {
                             startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
                         },
+                        panel = panelSettings,
+                        modelStatus = modelStatus,
+                        onPanelChange = viewModel::setPanel,
+                        onDownloadModel = viewModel::downloadModel,
+                        askApp = viewModel.askApp?.label,
+                        onChooseAskApp = { viewModel.chooseAskApp() },
                         hidden = lists.hidden,
                         actions = viewModel,
                     )
+                }
+                viewModel.askChoices?.let { apps ->
+                    AskDialog(apps, { report(viewModel.onAskAppChosen(it)) }, viewModel::dismissAskChoices)
                 }
             }
         }
@@ -100,6 +126,7 @@ class MainActivity : ComponentActivity() {
     /** The Home button was pressed while the launcher was already running. */
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        viewModel.dismissAskChoices()
         viewModel.show(Screen.HOME)
     }
 
@@ -107,12 +134,29 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         refreshDefault()
         gesturesOn = GestureService.isRunning
+        viewModel.onResume()
     }
 
     override fun onStop() {
         super.onStop()
         // Coming back from an app should show the home screen, not the last search.
         if (viewModel.screen == Screen.APPS && !isChangingConfigurations) viewModel.show(Screen.HOME)
+    }
+
+    private fun report(result: AskResult?) {
+        when (result) {
+            AskResult.COPIED -> Toast.makeText(this, R.string.ask_copied, Toast.LENGTH_LONG).show()
+            AskResult.FAILED -> Toast.makeText(this, R.string.ask_failed, Toast.LENGTH_SHORT).show()
+            AskResult.SENT, null -> Unit
+        }
+    }
+
+    private fun openLink(url: String) {
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, url.toUri()))
+        } catch (_: ActivityNotFoundException) {
+            Toast.makeText(this, R.string.no_browser, Toast.LENGTH_SHORT).show()
+        }
     }
 
     private fun orExplain(worked: Boolean) {

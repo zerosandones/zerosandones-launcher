@@ -1,36 +1,12 @@
 package app.minimallauncher.icons
 
+import app.minimallauncher.testXmlParser
 import org.junit.Assert.assertEquals
 import org.junit.Test
-import org.xmlpull.v1.XmlPullParser
-import java.io.StringReader
-import java.lang.reflect.Proxy
-import javax.xml.stream.XMLInputFactory
-import javax.xml.stream.XMLStreamConstants
 
 class AppFilterTest {
 
-    /** Android's XML parser is not available in local tests, so this adapts the JDK's. */
-    private fun parse(xml: String): Map<String, String> {
-        val reader = XMLInputFactory.newInstance().createXMLStreamReader(StringReader(xml))
-        val parser = Proxy.newProxyInstance(
-            javaClass.classLoader,
-            arrayOf(XmlPullParser::class.java),
-        ) { _, method, args ->
-            when (method.name) {
-                "next" -> when (reader.next()) {
-                    XMLStreamConstants.START_ELEMENT -> XmlPullParser.START_TAG
-                    XMLStreamConstants.END_ELEMENT -> XmlPullParser.END_TAG
-                    XMLStreamConstants.END_DOCUMENT -> XmlPullParser.END_DOCUMENT
-                    else -> XmlPullParser.TEXT
-                }
-                "getName" -> reader.localName
-                "getAttributeValue" -> reader.getAttributeValue(null, args[1] as String)
-                else -> error("Unexpected call: ${method.name}")
-            }
-        } as XmlPullParser
-        return parseAppFilter(parser)
-    }
+    private fun parse(xml: String) = parseAppFilter(testXmlParser(xml))
 
     @Test
     fun `reads components, including short class names`() {

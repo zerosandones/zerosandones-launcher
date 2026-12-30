@@ -1,5 +1,6 @@
 package app.minimallauncher.ui
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
@@ -13,6 +14,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -20,7 +22,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -35,6 +40,8 @@ import app.minimallauncher.data.TextSize
 import app.minimallauncher.data.ThemeMode
 import app.minimallauncher.icons.IconLoader
 import app.minimallauncher.icons.IconPack
+import app.minimallauncher.panel.ModelStatus
+import app.minimallauncher.panel.PanelSettings
 
 @Composable
 fun SettingsScreen(
@@ -43,6 +50,12 @@ fun SettingsScreen(
     icons: IconLoader,
     gesturesOn: Boolean,
     onOpenGestureSettings: () -> Unit,
+    panel: PanelSettings?,
+    modelStatus: ModelStatus?,
+    onPanelChange: ((PanelSettings) -> PanelSettings) -> Unit,
+    onDownloadModel: () -> Unit,
+    askApp: String?,
+    onChooseAskApp: () -> Unit,
     hidden: List<AppEntry>,
     actions: AppActions,
 ) {
@@ -71,6 +84,19 @@ fun SettingsScreen(
                     TextButton(onOpenGestureSettings) { Text(stringResource(R.string.gestures_manage)) }
                 }
             }
+
+            section(R.string.ask)
+            item {
+                Note(stringResource(R.string.ask_explained))
+                Row(rowModifier, verticalAlignment = Alignment.CenterVertically) {
+                    RowText(askApp ?: stringResource(R.string.ask_none))
+                    TextButton(onChooseAskApp) { Text(stringResource(R.string.ask_change)) }
+                }
+            }
+
+            section(R.string.panel)
+            // Null until loaded, so the text fields start with the saved text.
+            if (panel != null) item { PanelOptions(panel, modelStatus, onPanelChange, onDownloadModel) }
 
             section(R.string.theme)
             items(ThemeMode.entries) { mode ->
@@ -124,6 +150,67 @@ fun SettingsScreen(
         }
     }
 }
+
+@Composable
+private fun PanelOptions(
+    settings: PanelSettings,
+    model: ModelStatus?,
+    onChange: ((PanelSettings) -> PanelSettings) -> Unit,
+    onDownload: () -> Unit,
+) {
+    Column {
+        Note(stringResource(R.string.panel_explained))
+        Toggle(stringResource(R.string.panel_show), settings.enabled) { on -> onChange { it.copy(enabled = on) } }
+        if (!settings.enabled) return@Column
+        Field(R.string.panel_place, null, settings.place) { text -> onChange { it.copy(place = text) } }
+        Toggle(stringResource(R.string.panel_headlines), settings.headlines) { on -> onChange { it.copy(headlines = on) } }
+        if (settings.headlines) {
+            Field(R.string.panel_topics, R.string.panel_topics_hint, settings.topics) { text ->
+                onChange { it.copy(topics = text) }
+            }
+        }
+        Field(R.string.panel_request, R.string.panel_request_hint, settings.request, singleLine = false) { text ->
+            onChange { it.copy(request = text) }
+        }
+        if (model != null) {
+            Row(rowModifier, verticalAlignment = Alignment.CenterVertically) {
+                RowText(stringResource(model.label))
+                if (model == ModelStatus.DOWNLOADABLE) {
+                    TextButton(onDownload) { Text(stringResource(R.string.model_download)) }
+                }
+            }
+        }
+    }
+}
+
+private val ModelStatus.label: Int
+    get() = when (this) {
+        ModelStatus.READY -> R.string.model_ready
+        ModelStatus.DOWNLOADABLE -> R.string.model_downloadable
+        ModelStatus.DOWNLOADING -> R.string.model_downloading
+        ModelStatus.UNSUPPORTED -> R.string.model_unsupported
+    }
+
+private val fieldModifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp)
+
+@Composable
+private fun Field(label: Int, hint: Int?, saved: String, singleLine: Boolean = true, onChange: (String) -> Unit) {
+    // Holds its own text: saving takes a moment, and typing must not wait for it.
+    var text by rememberSaveable { mutableStateOf(saved) }
+    OutlinedTextField(
+        value = text,
+        onValueChange = {
+            text = it.take(MAX_FIELD_LENGTH)
+            onChange(text)
+        },
+        label = { Text(stringResource(label)) },
+        supportingText = hint?.let { { Text(stringResource(it)) } },
+        singleLine = singleLine,
+        modifier = fieldModifier,
+    )
+}
+
+private const val MAX_FIELD_LENGTH = 1000
 
 private val ThemeMode.label: Int
     get() = when (this) {

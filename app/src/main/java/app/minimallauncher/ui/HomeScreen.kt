@@ -39,6 +39,7 @@ private val Scrim = Color.Black.copy(alpha = 0.4f)
 @Composable
 fun HomeScreen(
     favourites: List<AppEntry>,
+    panel: @Composable () -> Unit,
     actions: AppActions,
     showSetDefault: Boolean,
     onSetDefault: () -> Unit,
@@ -79,12 +80,13 @@ fun HomeScreen(
             .padding(vertical = 24.dp),
     ) {
         Clock()
-        // Scrolls only when the favourites don't fit, so swipes here normally still open the app list.
+        // Scrolls only when the content doesn't fit, so swipes here normally still open the app list.
         val scroll = rememberScrollState()
         Column(
             verticalArrangement = Arrangement.Center,
             modifier = Modifier.weight(1f).verticalScroll(scroll, enabled = scroll.maxValue > 0),
         ) {
+            panel()
             favourites.forEach { app ->
                 AppItem(
                     app = app,

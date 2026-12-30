@@ -8,6 +8,11 @@ Needs Android 12 or later.
   you turn on from the launcher's settings.
 - **Long-press an app**: add to home, reorder, rename, hide, app info, uninstall.
 - **Long-press the home screen**: settings (theme, text size, icons, icon packs, hidden apps).
+- **Ask an AI app**: type a question in the app list and tap *Ask*. It goes to your chosen app (Claude,
+  ChatGPT, Gemini or anything else that accepts shared text). Long-press *Ask* to pick another app.
+- **Home screen panel** (off at first): weather, headlines and a short note. The note is written on the
+  phone by Gemini Nano, which only some phones have. Weather comes from Open-Meteo and headlines from
+  Google News. Both feeds are for personal use only.
 
 ## Build
 
