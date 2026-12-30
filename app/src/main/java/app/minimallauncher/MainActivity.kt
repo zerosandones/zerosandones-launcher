@@ -29,11 +29,14 @@ import app.minimallauncher.data.ThemeMode
 import app.minimallauncher.gestures.GestureService
 import app.minimallauncher.ui.AppListScreen
 import app.minimallauncher.ui.AskDialog
+import app.minimallauncher.notices.Notice
+import app.minimallauncher.notices.NoticeService
 import app.minimallauncher.ui.HomeScreen
 import app.minimallauncher.ui.LauncherTheme
 import app.minimallauncher.ui.LocalHomeLook
 import app.minimallauncher.ui.homeLook
 import app.minimallauncher.ui.LauncherViewModel
+import app.minimallauncher.ui.NoticesView
 import app.minimallauncher.ui.PanelView
 import app.minimallauncher.ui.Screen
 import app.minimallauncher.ui.SettingsScreen
@@ -44,6 +47,7 @@ class MainActivity : ComponentActivity() {
     private val roleManager by lazy { getSystemService(RoleManager::class.java) }
     private var isDefault by mutableStateOf(true)
     private var gesturesOn by mutableStateOf(false)
+    private var noticesOn by mutableStateOf(false)
 
     private val requestHomeRole =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { refreshDefault() }
@@ -84,6 +88,15 @@ class MainActivity : ComponentActivity() {
                             favourites = lists.favourites,
                             toolbar = lists.toolbar,
                             picture = remember(picture) { picture?.bitmap?.asImageBitmap() },
+                            notices = {
+                                val notices by NoticeService.notices.collectAsStateWithLifecycle()
+                                NoticesView(
+                                    notices = notices,
+                                    onOpen = ::openNotice,
+                                    onDismiss = NoticeService::dismiss,
+                                    onOpenAll = { orExplain(GestureService.openNotifications()) },
+                                )
+                            },
                             panel = {
                                 if (panelSettings?.enabled == true) {
                                     val state by viewModel.panelState.collectAsStateWithLifecycle()
@@ -129,6 +142,15 @@ class MainActivity : ComponentActivity() {
                         onOpenGestureSettings = {
                             startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
                         },
+                        noticesOn = noticesOn,
+                        onOpenNoticeSettings = {
+                            startActivity(
+                                Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS).putExtra(
+                                    Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME,
+                                    NoticeService.component(this).flattenToString(),
+                                ),
+                            )
+                        },
                         panel = panelSettings,
                         modelStatus = modelStatus,
                         onPanelChange = viewModel::setPanel,
@@ -173,6 +195,7 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         refreshDefault()
         gesturesOn = GestureService.isRunning
+        noticesOn = NoticeService.isAllowed(this)
         viewModel.onResume()
     }
 
@@ -197,6 +220,10 @@ class MainActivity : ComponentActivity() {
         } catch (_: ActivityNotFoundException) {
             Toast.makeText(this, R.string.no_file_picker, Toast.LENGTH_SHORT).show()
         }
+    }
+
+    private fun openNotice(notice: Notice) {
+        if (!NoticeService.open(this, notice)) Toast.makeText(this, R.string.notice_gone, Toast.LENGTH_SHORT).show()
     }
 
     private fun openLink(url: String) {

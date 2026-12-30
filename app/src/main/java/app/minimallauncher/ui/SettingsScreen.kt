@@ -73,6 +73,8 @@ fun SettingsScreen(
     icons: IconLoader,
     gesturesOn: Boolean,
     onOpenGestureSettings: () -> Unit,
+    noticesOn: Boolean,
+    onOpenNoticeSettings: () -> Unit,
     panel: PanelSettings?,
     modelStatus: ModelStatus?,
     onPanelChange: ((PanelSettings) -> PanelSettings) -> Unit,
@@ -114,6 +116,15 @@ fun SettingsScreen(
                 Row(rowModifier, verticalAlignment = Alignment.CenterVertically) {
                     RowText(askApp ?: stringResource(R.string.ask_none))
                     TextButton(onChooseAskApp) { Text(stringResource(R.string.ask_change)) }
+                }
+            }
+
+            section(R.string.notices)
+            item {
+                Note(stringResource(R.string.notices_explained))
+                Row(rowModifier, verticalAlignment = Alignment.CenterVertically) {
+                    RowText(stringResource(if (noticesOn) R.string.notices_on else R.string.notices_off))
+                    TextButton(onOpenNoticeSettings) { Text(stringResource(R.string.gestures_manage)) }
                 }
             }
 

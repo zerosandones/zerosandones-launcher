@@ -47,6 +47,7 @@ fun HomeScreen(
     favourites: List<AppEntry>,
     toolbar: List<AppEntry>,
     picture: ImageBitmap?,
+    notices: @Composable () -> Unit,
     panel: @Composable () -> Unit,
     actions: AppActions,
     showSetDefault: Boolean,
@@ -98,6 +99,7 @@ fun HomeScreen(
             verticalArrangement = Arrangement.Center,
             modifier = Modifier.weight(1f).verticalScroll(scroll, enabled = scroll.maxValue > 0),
         ) {
+            notices()
             panel()
             favourites.forEach { app ->
                 AppItem(
