@@ -73,6 +73,9 @@ fun SettingsScreen(
     icons: IconLoader,
     gesturesOn: Boolean,
     onOpenGestureSettings: () -> Unit,
+    sessionsAvailable: Boolean,
+    sessionsOn: Boolean,
+    onSessionsChange: (Boolean) -> Unit,
     noticesOn: Boolean,
     onOpenNoticeSettings: () -> Unit,
     panel: PanelSettings?,
@@ -116,6 +119,16 @@ fun SettingsScreen(
                 Row(rowModifier, verticalAlignment = Alignment.CenterVertically) {
                     RowText(askApp ?: stringResource(R.string.ask_none))
                     TextButton(onChooseAskApp) { Text(stringResource(R.string.ask_change)) }
+                }
+            }
+
+            section(R.string.sessions)
+            item {
+                if (sessionsAvailable) {
+                    Note(stringResource(R.string.sessions_explained))
+                    Toggle(stringResource(R.string.sessions_show), sessionsOn, onSessionsChange)
+                } else {
+                    Note(stringResource(R.string.sessions_missing))
                 }
             }
 

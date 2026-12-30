@@ -37,6 +37,10 @@
     <string name="ask_failed">Couldn’t open that app</string>
 
     <string name="claude">Claude</string>
+    <string name="sessions">Claude Code sessions</string>
+    <string name="sessions_explained">Shows the Claude app’s own Code sessions widget on the home screen. Claude decides how it looks and when it updates, so your font and colours don’t apply to it.</string>
+    <string name="sessions_show">Show the Code sessions widget</string>
+    <string name="sessions_missing">Install or update the Claude app to use its Code sessions widget.</string>
     <string name="notices">Claude notifications</string>
     <string name="notices_explained">Shows Claude’s notifications on the home screen, such as finished replies, code sessions and scheduled tasks. Android can only give a launcher access to all notifications, but this one ignores every other app and saves nothing.</string>
     <string name="notices_on">Claude notifications are on</string>

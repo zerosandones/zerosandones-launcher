@@ -48,6 +48,7 @@ fun HomeScreen(
     toolbar: List<AppEntry>,
     picture: ImageBitmap?,
     notices: @Composable () -> Unit,
+    widget: @Composable () -> Unit,
     panel: @Composable () -> Unit,
     actions: AppActions,
     showSetDefault: Boolean,
@@ -100,6 +101,7 @@ fun HomeScreen(
             modifier = Modifier.weight(1f).verticalScroll(scroll, enabled = scroll.maxValue > 0),
         ) {
             notices()
+            widget()
             panel()
             favourites.forEach { app ->
                 AppItem(

@@ -26,6 +26,7 @@ import app.minimallauncher.icons.IconLoader
 import app.minimallauncher.panel.InfoPanel
 import app.minimallauncher.panel.PanelSettings
 import app.minimallauncher.panel.PanelState
+import app.minimallauncher.widget.SessionsWidget
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -45,6 +46,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     val icons = IconLoader(application)
     val fonts = Fonts(application)
+    val sessionsWidget = SessionsWidget(application)
     val background = Background.get(application)
     val panel = InfoPanel(application)
     val panelSettings: StateFlow<PanelSettings?> = panel.settings.stateIn(viewModelScope, SharingStarted.Eagerly, null)
@@ -66,6 +68,11 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     val lists: StateFlow<AppLists> = combine(repository.apps.onEach { icons.invalidate() }, store.settings) { apps, settings ->
         apps.applySettings(settings)
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.Eagerly, AppLists())
+
+    init {
+        // Claude may have been installed or removed.
+        viewModelScope.launch { repository.apps.collect { sessionsWidget.refresh() } }
+    }
 
     var screen by mutableStateOf(Screen.HOME)
         private set

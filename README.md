@@ -10,6 +10,7 @@ Needs Android 12 or later.
 - **Long-press the home screen**: settings (theme, text size, font, background, text colour, icons, icon packs, hidden apps).
 - **Ask an AI app**: type a question in the app list and tap *Ask*. It goes to your chosen app (Claude,
   ChatGPT, Gemini or anything else that accepts shared text). Long-press *Ask* to pick another app.
+- **Claude Code sessions** (off at first): the Claude app's own widget on the home screen.
 - **Claude notifications** (off at first): shows them on the home screen. Needs notification access, which
   you turn on from the launcher's settings. Other apps' notifications are ignored.
 - **Home screen panel** (off at first): weather, headlines and a short note. The note is written on the
